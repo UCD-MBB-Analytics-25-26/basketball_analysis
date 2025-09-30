@@ -95,6 +95,20 @@ def main():
         ball_aquisition, player_assignment, ball_tracks
     )
 
+    # Merge interception-derived turnovers (fallback)
+    to_from_interceptions = possession_and_turnover_detector.derive_turnovers_from_interceptions(
+        ball_aquisition, player_assignment, interceptions
+    )
+    to_from_holders = possession_and_turnover_detector.derive_turnovers_from_holders(
+        ball_aquisition, player_assignment, max_lookback_frames=8
+    )
+    # merge unique frames not already present
+    to_frames = {t['frame'] for t in turnovers}
+    for t in to_from_interceptions + to_from_holders:
+        if t['frame'] not in to_frames:
+            turnovers.append(t)
+            to_frames.add(t['frame'])
+
     # Print possession and turnover summary
     summary = possession_and_turnover_detector.get_possession_summary(possession_stats)
     print("\n=== POSSESSION AND TURNOVER SUMMARY ===")
