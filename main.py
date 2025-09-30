@@ -6,6 +6,7 @@ from team_assigner import TeamAssigner
 from court_keypoint_detector import CourtKeypointDetector
 from ball_aquisition import BallAquisitionDetector
 from pass_and_interception_detector import PassAndInterceptionDetector
+from possession_and_turnover_detector import PossessionAndTurnoverDetector
 from tactical_view_converter import TacticalViewConverter
 from speed_and_distance_calculator import SpeedAndDistanceCalculator
 from drawers import (
@@ -16,7 +17,8 @@ from drawers import (
     FrameNumberDrawer,
     PassInterceptionDrawer,
     TacticalViewDrawer,
-    SpeedAndDistanceDrawer
+    SpeedAndDistanceDrawer,
+    PossessionAndTurnoverDrawer
 )
 from configs import(
     STUBS_DEFAULT_PATH,
@@ -87,6 +89,22 @@ def main():
     passes = pass_and_interception_detector.detect_passes(ball_aquisition,player_assignment)
     interceptions = pass_and_interception_detector.detect_interceptions(ball_aquisition,player_assignment)
 
+    # Detect Possessions and Turnovers
+    possession_and_turnover_detector = PossessionAndTurnoverDetector()
+    possessions, turnovers, possession_stats = possession_and_turnover_detector.detect_possessions_and_turnovers(
+        ball_aquisition, player_assignment, ball_tracks
+    )
+
+    # Print possession and turnover summary
+    summary = possession_and_turnover_detector.get_possession_summary(possession_stats)
+    print("\n=== POSSESSION AND TURNOVER SUMMARY ===")
+    print(f"Team 1: {summary['team_1']['possessions']} possessions, {summary['team_1']['turnovers']} turnovers")
+    print(f"Team 2: {summary['team_2']['possessions']} possessions, {summary['team_2']['turnovers']} turnovers")
+    print("\nTop Players by Possession Time:")
+    for i, player in enumerate(summary['top_players'][:5], 1):
+        print(f"{i}. Player {player['player_id']} (Team {player['team']}): {player['possessions']} possessions, {player['turnovers']} turnovers")
+    print("=" * 40)
+
     # Tactical View
     tactical_view_converter = TacticalViewConverter(
         court_image_path="./images/basketball_court.png"
@@ -115,6 +133,7 @@ def main():
     pass_and_interceptions_drawer = PassInterceptionDrawer()
     tactical_view_drawer = TacticalViewDrawer()
     speed_and_distance_drawer = SpeedAndDistanceDrawer()
+    possession_and_turnover_drawer = PossessionAndTurnoverDrawer()
 
     ## Draw object Tracks
     output_video_frames = player_tracks_drawer.draw(video_frames, 
@@ -146,6 +165,12 @@ def main():
                                                          player_speed_per_frame
                                                          )
 
+    # Draw Possessions and Turnovers
+    output_video_frames = possession_and_turnover_drawer.draw(output_video_frames,
+                                                              possessions,
+                                                              turnovers,
+                                                              possession_stats)
+
     ## Draw Tactical View
     output_video_frames = tactical_view_drawer.draw(output_video_frames,
                                                     tactical_view_converter.court_image_path,
@@ -162,4 +187,3 @@ def main():
 
 if __name__ == '__main__':
     main()
-    
